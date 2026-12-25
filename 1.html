@@ -1,0 +1,3259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Thopla</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --surface-2: #222631;
+      --surface-3: #2a2f3d;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #6366f1;
+      --accent-2: #ec4899;
+      --blue: #3b82f6;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --gradient: linear-gradient(135deg, #6366f1, #ec4899);
+    }
+
+    body.light-theme {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --surface-2: #e5e7eb;
+      --surface-3: #d1d5db;
+      --border: rgba(0, 0, 0, 0.08);
+      --text: #111827;
+      --muted: #4b5563;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: #07080a;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+
+    body.light-theme {
+      background: #d1d5db;
+    }
+
+    /* Mobile App Shell — Locked viewport */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    /* Generic Page System: fills space strictly between top bar and bottom nav */
+    .page-view {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: var(--bg);
+      overflow: hidden;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .page-view.active {
+      display: flex;
+    }
+
+    /* Permanently fixed top bar inside each page */
+    .page-view > .top-bar {
+      position: relative;
+      top: auto;
+      flex-shrink: 0;
+      z-index: 40;
+    }
+
+    /* Middle scrollable area for every page */
+    .page-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .page-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Top Bar */
+    .top-bar {
+      height: 58px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 17, 21, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    body.light-theme .top-bar {
+      background: rgba(255, 255, 255, 0.94);
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .top-title {
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #4f46e5;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: -1px;
+      box-shadow: 0 2px 10px rgba(79, 70, 229, 0.45);
+    }
+
+    .brand-name {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.15s, transform 0.12s;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover { background: var(--surface-2); }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .icon-btn.soft-bg {
+      background: var(--surface-2);
+      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+    }
+
+    .icon-btn svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 7px;
+      height: 7px;
+      background: var(--red);
+      border-radius: 50%;
+      border: 1.5px solid var(--bg);
+    }
+
+    /* Common Helpers */
+    .pad { padding: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--gradient);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .avatar.sm { width: 34px; height: 34px; font-size: 13px; }
+    .avatar.lg { width: 78px; height: 78px; font-size: 28px; border: 2px solid var(--border); }
+
+    .verified {
+      display: inline-grid;
+      place-items: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #3b82f6;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 900;
+      margin-left: 3px;
+      vertical-align: middle;
+    }
+
+    .badge-orange {
+      display: inline-grid;
+      place-items: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #c2410c;
+      color: #fff;
+      font-size: 9px;
+      margin-left: 2px;
+      vertical-align: middle;
+    }
+
+    .btn-primary {
+      background: var(--gradient);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-secondary:hover { background: var(--surface-3); }
+
+    .btn-follow {
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .btn-follow.following {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 9px 14px;
+    }
+
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .pills-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 4px;
+    }
+    .pills-row::-webkit-scrollbar { display: none; }
+
+    .pill-btn {
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .pill-btn.active {
+      background: #4f46e5;
+      border-color: #4f46e5;
+      color: #fff;
+    }
+
+    .pill-btn.white-active.active {
+      background: #f3f4f6;
+      border-color: #f3f4f6;
+      color: #111827;
+    }
+
+    .pill-count {
+      background: var(--red);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    /* ================= 1. HOME FEED ================= */
+    .composer-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .composer-input-fake {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 14px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .quick-create-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .qc-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 4px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .qc-btn:hover { background: var(--surface-2); }
+
+    .stories-row {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 4px 0 14px;
+    }
+    .stories-row::-webkit-scrollbar { display: none; }
+
+    .story-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 66px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .story-ring {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: linear-gradient(135deg, #22c55e, #6366f1);
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .story-ring.blood {
+      background: #7f1d1d;
+      border: 2px solid #dc2626;
+    }
+
+    .story-ring.you {
+      background: transparent;
+      border: 2px solid var(--border);
+    }
+
+    .story-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--surface-2);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+      color: #fff;
+      border: 2px solid var(--bg);
+    }
+
+    .story-plus {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--text);
+      color: var(--bg);
+      font-weight: 900;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--bg);
+    }
+
+    .story-streak {
+      position: absolute;
+      bottom: -2px;
+      background: #111827;
+      color: #fb923c;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      border: 1px solid #fb923c;
+    }
+
+    .story-name {
+      font-size: 11px;
+      color: var(--muted);
+      width: 100%;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .story-name.blood-text { color: #f87171; font-weight: 600; }
+
+    /* Feed Post */
+    .post-card {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+      padding: 14px;
+    }
+
+    .post-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .post-author {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .post-author h4 { font-size: 14px; font-weight: 700; }
+    .post-author span { font-size: 12px; color: var(--muted); }
+
+    .post-text {
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .post-media {
+      width: 100%;
+      height: 230px;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+
+    .post-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .post-act-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .post-act-btn:hover { background: var(--surface-2); color: var(--text); }
+    .post-act-btn.liked { color: #ef4444; }
+    .post-act-btn.saved { color: #f59e0b; }
+
+    /* ================= 2. VIDEOS & REELS ================= */
+    .reel-container {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      background: linear-gradient(160deg, #1e1b4b, #312e81 35%, #0f172a 70%, #831843);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .reel-bg-pattern {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(236, 72, 153, 0.28), transparent 50%),
+        radial-gradient(circle at 70% 65%, rgba(99, 102, 241, 0.34), transparent 55%);
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .reel-play-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 26px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .reel-top-overlay {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.55), transparent);
+      flex-shrink: 0;
+    }
+
+    .reel-tabs {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.75);
+    }
+
+    .reel-tab {
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.75);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reel-tab.active {
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .live-pill {
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+
+    .reel-right-actions {
+      position: absolute;
+      right: 12px;
+      bottom: 20px;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .reel-action-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+    }
+
+    .reel-action-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.38);
+      backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+    }
+
+    .reel-action-circle.gift {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.45);
+    }
+
+    .reel-bottom-overlay {
+      position: relative;
+      z-index: 5;
+      padding: 16px;
+      padding-right: 72px;
+      background: linear-gradient(to top, rgba(0,0,0,0.82), transparent);
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .reel-hashtags {
+      color: #60a5fa;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 6px 0;
+    }
+
+    /* ================= 3. SEARCH ================= */
+    .user-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .user-row-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .user-info h4 {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .user-info span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .friends-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+
+    /* ================= 4. MESSAGES ================= */
+    .pin-banner {
+      background: linear-gradient(135deg, #1e2340, #232a4f);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .pin-banner h4 { font-size: 13px; font-weight: 700; color: #fff; }
+    .pin-banner p { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+
+    .chat-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+
+    .chat-row:hover { background: var(--surface); }
+
+    .chat-meta { flex: 1; min-width: 0; }
+
+    .chat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+
+    .chat-name { font-size: 14px; font-weight: 700; }
+    .chat-time { font-size: 11px; color: var(--muted); }
+
+    .chat-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-preview {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .unread-badge {
+      background: #4f46e5;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      padding: 0 6px;
+    }
+
+    /* Chat Conversation View */
+    .chat-messages-area {
+      flex: 1;
+      min-height: 0;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .bubble {
+      max-width: 78%;
+      padding: 10px 13px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .bubble.them {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+
+    .bubble.me {
+      background: #4f46e5;
+      color: #fff;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+
+    .chat-input-bar {
+      width: 100%;
+      flex-shrink: 0;
+      padding: 10px 12px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-input-bar input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    /* ================= 5. PROFILE ================= */
+    .profile-head {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .profile-avatar-wrap {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .cam-badge {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #4f46e5;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      border: 2px solid var(--bg);
+    }
+
+    .profile-stats {
+      display: flex;
+      gap: 18px;
+      margin-top: 8px;
+    }
+
+    .stat strong { display: block; font-size: 16px; }
+    .stat span { font-size: 12px; color: var(--muted); }
+
+    .lv-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #0d9488;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .profile-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .wallet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+
+    .profile-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .prof-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+
+    .prof-tab.active {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+
+    /* ================= 6. EXPLORE ================= */
+    .explore-hero {
+      background: linear-gradient(135deg, #6366f1, #d946ef, #ec4899);
+      border-radius: 18px;
+      padding: 18px;
+      color: #fff;
+      margin: 12px 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .explore-hero h3 { font-size: 20px; font-weight: 800; margin: 6px 0 4px; }
+    .explore-hero p { font-size: 12px; opacity: 0.9; margin-bottom: 12px; }
+
+    .hero-btn {
+      background: #fff;
+      color: #4f46e5;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .explore-3-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .exp-color-card {
+      border-radius: 14px;
+      padding: 14px 10px;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .exp-color-card h4 { font-size: 13px; font-weight: 700; }
+    .exp-color-card span { font-size: 10px; opacity: 0.88; }
+
+    .exp-sec-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 14px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .exp-sec-bar {
+      width: 3px;
+      height: 14px;
+      border-radius: 99px;
+      display: inline-block;
+    }
+
+    .exp-2-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .exp-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .exp-tile:hover { border-color: var(--accent); }
+    .exp-tile h4 { font-size: 13px; font-weight: 700; }
+    .exp-tile span { font-size: 11px; color: var(--muted); }
+
+    /* ================= 7. DRAWER ================= */
+    .drawer-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 90;
+      display: none;
+    }
+
+    .drawer-overlay.open { display: block; }
+
+    .drawer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform: translateX(-100%);
+      width: 82%;
+      max-width: 340px;
+      height: 100%;
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      z-index: 95;
+      overflow-y: auto;
+      padding: 16px;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .drawer-item:hover { background: var(--surface); }
+    .drawer-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .drawer-icon.blood {
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+    }
+
+    .drawer-text { flex: 1; }
+    .drawer-text h4 { font-size: 14px; font-weight: 600; }
+    .drawer-text span { font-size: 11px; color: var(--muted); }
+
+    /* ================= 8. STORE ================= */
+    .store-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .store-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+
+    .store-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+    .store-new {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: linear-gradient(135deg, #f97316, #ec4899);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    .store-preview {
+      height: 68px;
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      margin-bottom: 6px;
+    }
+
+    .store-card h4 {
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .store-price {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    .floating-coin-pill {
+      position: sticky;
+      bottom: 12px;
+      left: 14px;
+      margin: 0 0 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 10;
+    }
+
+    .coin-plus {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #e0e7ff;
+      color: #4f46e5;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+    }
+
+    /* ================= 9. MENU & SETTINGS ================= */
+    .menu-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .menu-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .menu-chip:hover { background: var(--surface-2); }
+
+    .settings-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .settings-row-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .settings-row h4 { font-size: 14px; font-weight: 600; }
+    .settings-row span { font-size: 11px; color: var(--muted); }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--surface-3);
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: #6366f1; }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+
+    /* ================= 10. TOURNAMENTS ================= */
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+
+    .seg-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .seg-tab.active {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+
+    .tourn-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .tourn-banner {
+      height: 165px;
+      position: relative;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    .tourn-banner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 2;
+    }
+
+    .tourn-badge-active {
+      background: rgba(16, 185, 129, 0.92);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tourn-badge-type {
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .tourn-banner-center {
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .tourn-body { padding: 14px; }
+
+    .tourn-title {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    .tourn-hashtag {
+      display: inline-block;
+      background: rgba(59, 130, 246, 0.16);
+      color: #60a5fa;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .tourn-stats-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tourn-stats-text { font-size: 12px; color: var(--muted); }
+
+    .tourn-join-btn {
+      background: #f3f4f6;
+      color: #111827;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .tourn-join-btn.joined {
+      background: #10b981;
+      color: #fff;
+    }
+
+    .tourn-meta-line {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .tourn-meta-line strong { color: var(--text); }
+
+    /* ================= 11. LIVE NOW ================= */
+    .live-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .live-card {
+      height: 158px;
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .live-card.hot-ring { border: 1.5px solid #f59e0b; }
+
+    .live-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      z-index: 2;
+    }
+
+    .live-tag-pink {
+      background: #ec4899;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .live-viewers-pill {
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+
+    .live-card-bottom { z-index: 2; color: #fff; }
+
+    .live-streamer-name {
+      font-size: 11px;
+      font-weight: 700;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .live-hot-badge {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f97316, #f59e0b);
+      color: #111827;
+    }
+
+    .hourly-ranking-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    .supporters-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .supporters-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .supporters-row::-webkit-scrollbar { display: none; }
+
+    .supporter-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 60px;
+      flex-shrink: 0;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .sup-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      position: relative;
+      background: var(--surface-2);
+    }
+
+    .sup-avatar.gold { border: 2.5px solid #f59e0b; box-shadow: 0 0 10px rgba(245, 158, 11, 0.35); }
+    .sup-avatar.silver { border: 2.5px solid #cbd5e1; }
+    .sup-avatar.pink { border: 2.5px solid #ec4899; }
+
+    .sup-rank {
+      position: absolute;
+      bottom: -4px;
+      background: #111827;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+    }
+
+    .sup-name {
+      font-size: 10px;
+      color: var(--muted);
+      width: 100%;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ================= BOTTOM NAVIGATION ================= */
+    .bottom-nav {
+      width: 100%;
+      flex-shrink: 0;
+      height: 64px;
+      background: rgba(15, 17, 21, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      z-index: 60;
+    }
+
+    body.light-theme .bottom-nav {
+      background: rgba(255, 255, 255, 0.96);
+    }
+
+    .bottom-nav.hidden { display: none; }
+
+    .nav-btn {
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      position: relative;
+      transition: color 0.15s, transform 0.12s;
+    }
+
+    .nav-btn:active { transform: scale(0.9); }
+    .nav-btn.active { color: var(--text); }
+
+    .nav-btn.active::after {
+      content: "";
+      position: absolute;
+      bottom: 7px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .nav-btn svg {
+      width: 24px;
+      height: 24px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-btn.is-plus { color: #fff; }
+    .nav-btn.is-plus::after { display: none; }
+
+    .center-icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      transition: all 0.25s ease;
+    }
+
+    .nav-btn.is-plus .center-icon-wrap {
+      background: var(--gradient);
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.5);
+    }
+
+    /* Dedicated LIVE-only Bottom Nav */
+    .live-bottom-nav {
+      width: 100%;
+      flex-shrink: 0;
+      height: 66px;
+      background: rgba(15, 17, 21, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: none;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      z-index: 62;
+    }
+
+    .live-bottom-nav.visible { display: grid; }
+
+    .live-nav-btn {
+      height: 100%;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .live-nav-btn svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .live-nav-btn.active { color: #fff; }
+
+    .go-live-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ec4899, #f43f5e);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 16px rgba(236, 72, 153, 0.55);
+      border: 2px solid rgba(255,255,255,0.2);
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    /* ================= MODALS ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal-overlay.center {
+      align-items: center;
+      padding: 20px;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border-top: 1px solid var(--border);
+      padding: 14px 20px 26px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .dialog-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.2);
+      margin: 0 auto 14px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .close-btn {
+      background: var(--surface-2);
+      border: none;
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .upload-option {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 10px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 10px;
+      font-family: inherit;
+    }
+
+    .form-textarea { min-height: 85px; resize: none; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: #1f2937;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 150;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+
+    <!-- ==================== PAGE 1: HOME FEED ==================== -->
+    <section id="tab-home" class="page-view active">
+      <header class="top-bar">
+        <div class="top-left">
+          <button class="icon-btn" aria-label="Menu" onclick="openDrawer()">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="brand" onclick="navigateTo('tab-home')">
+            <div class="brand-icon">t.</div>
+            <span class="brand-name">thopla</span>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" title="Ranking" onclick="openSimpleModal('🏆 Ranking', '1. Rita Ban • 128K pts\n2. Bijay Blon • 94K pts\n3. Tech Group • 82K pts')">
+            <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>
+          </button>
+          <button class="icon-btn" title="Notifications" onclick="openSimpleModal('🔔 Notifications', '• Anjana Sharma liked your post\n• all members chat: 9 new messages\n• Har Har Mahadev: 6 new messages\n• Daily streak reward ready!')">
+            <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="badge-dot"></span>
+          </button>
+          <button class="icon-btn" title="Explore" style="color:#ec4899" onclick="navigateTo('page-explore')">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
+          </button>       
+        </div>
+      </header>
+
+      <div class="page-scroll">
+        <div class="pad" style="padding-bottom:6px">
+          <div class="composer-row">
+            <div class="avatar sm" onclick="navigateTo('tab-profile')" style="cursor:pointer">TG</div>
+            <button class="composer-input-fake" onclick="openUploadModal('Text Post')">What's happening?</button>
+            <button class="icon-btn" onclick="openUploadModal('Photos')">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            </button>
+          </div>
+
+          <div class="quick-create-grid">
+            <button class="qc-btn" onclick="openUploadModal('Photos')">🖼️ Photo</button>
+            <button class="qc-btn" onclick="openUploadModal('Video')">🎥 Video</button>
+            <button class="qc-btn" onclick="openUploadModal('Reels')">🎬 Reel</button>
+            <button class="qc-btn" onclick="navigateTo('page-live-now')">📡 Live</button>
+          </div>
+
+          <div class="stories-row">
+            <div class="story-item" onclick="openUploadModal('Reels')">
+              <div class="story-ring you">
+                <div class="story-inner" style="background:linear-gradient(135deg,#334155,#0f172a)">TG</div>
+                <div class="story-plus">+</div>
+              </div>
+              <span class="story-name">You</span>
+            </div>
+            <div class="story-item" onclick="openSimpleModal('🩸 Blood Connect', 'Emergency blood requests nearby in Damak & Koshi Province. Tap to volunteer or share.')">
+              <div class="story-ring blood">
+                <div class="story-inner" style="background:#450a0a;font-size:22px">🩸</div>
+              </div>
+              <span class="story-name blood-text">Need blood</span>
+            </div>
+            <div class="story-item" onclick="openStory('hari_pun', 'Enjoying the sunny morning in Nepal ☀️')">
+              <div class="story-ring"><div class="story-inner" style="background:linear-gradient(135deg,#f59e0b,#d97706)">HP</div></div>
+              <span class="story-name">hari_pun</span>
+            </div>
+            <div class="story-item" onclick="openStory('babitapa...', 'Weekend ride vibes 🏍️')">
+              <div class="story-ring"><div class="story-inner" style="background:linear-gradient(135deg,#0ea5e9,#0369a1)">BP</div></div>
+              <span class="story-name">babitapa...</span>
+            </div>
+            <div class="story-item" onclick="openStory('gange_...', '18-day streak on Thopla! 🔥')">
+              <div class="story-ring">
+                <div class="story-inner" style="background:linear-gradient(135deg,#10b981,#047857)">GG</div>
+                <span class="story-streak">🔥18</span>
+              </div>
+              <span class="story-name">gange_...</span>
+            </div>
+            <div class="story-item" onclick="openStory('saura', 'New reel dropping tonight 🎬')">
+              <div class="story-ring"><div class="story-inner" style="background:linear-gradient(135deg,#ec4899,#be185d)">SA</div></div>
+              <span class="story-name">saura</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="home-feed-list">
+          <article class="post-card">
+            <div class="post-header">
+              <div class="post-author">
+                <div class="avatar" style="background:linear-gradient(135deg,#6366f1,#3b82f6)">RP</div>
+                <div>
+                  <h4>Rajendra Prasad Chapagain <span class="verified">✓</span><span class="badge-orange">★</span></h4>
+                  <span>4 hr</span>
+                </div>
+              </div>
+              <button class="btn-follow" onclick="toggleFollow(this)">Follow</button>
+            </div>
+            <p class="post-text">बधाई छ छोरी। 🏆✨ Proud moment winning the trophy!</p>
+            <div class="post-media" style="background:linear-gradient(145deg,#1e293b,#334155 50%,#7f1d1d)">
+              <div style="font-size:52px;margin-bottom:8px">🏆</div>
+              <div style="font-weight:700;font-size:16px">Congratulations on the Victory!</div>
+              <div style="font-size:12px;color:#cbd5e1;margin-top:4px">School Championship Winner</div>
+            </div>
+            <div class="post-actions">
+              <button class="post-act-btn" onclick="toggleLike(this, 42)">🤍 <span>42</span></button>
+              <button class="post-act-btn" onclick="openSimpleModal('💬 Comments', 'Bijay Blon: Badhai cha!\nAnjana Sharma: Congratulations 👏')">💬 12</button>
+              <button class="post-act-btn" onclick="showToast('🔗 Link copied!')">↗ Share</button>
+              <button class="post-act-btn" onclick="toggleSave(this)">🔖 Save</button>
+            </div>
+          </article>
+
+          <article class="post-card">
+            <div class="post-header">
+              <div class="post-author">
+                <div class="avatar" style="background:#4338ca">TG</div>
+                <div>
+                  <h4>Tech Group <span class="verified">✓</span><span class="badge-orange">★</span></h4>
+                  <span>10 Dec</span>
+                </div>
+              </div>
+              <button class="icon-btn" onclick="showToast('Post options opened')">⋯</button>
+            </div>
+            <p class="post-text">कृपया Free information का लागी यो chat room हाम्रो Agency को सदस्यहरुले मात्र join गर्नुहोस्।</p>
+            <div class="post-media" style="background:linear-gradient(135deg,#312e81,#4338ca)">
+              <div style="border:4px solid #fff;border-radius:16px;padding:10px 24px;font-size:48px;font-weight:900;color:#fff;letter-spacing:-2px">t.</div>
+              <div style="font-weight:800;font-size:18px;margin-top:10px;color:#fff">Tech Group Official</div>
+            </div>
+            <div class="post-actions">
+              <button class="post-act-btn" onclick="toggleLike(this, 89)">🤍 <span>89</span></button>
+              <button class="post-act-btn" onclick="openSimpleModal('💬 Comments', 'Ram Kumar Thapa: Great agency!\nJanuka Shrestha: Joined 😊')">💬 24</button>
+              <button class="post-act-btn" onclick="showToast('🔗 Link copied!')">↗ Share</button>
+              <button class="post-act-btn" onclick="toggleSave(this)">🔖 Save</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: VIDEOS & REELS ==================== -->
+    <section id="tab-videos" class="page-view">
+      <div class="reel-container">
+        <div class="reel-top-overlay">
+          <button class="live-pill" onclick="navigateTo('page-live-now')">
+            <span class="live-dot"></span> LIVE
+          </button>
+          <div class="reel-tabs">
+            <button class="reel-tab active" onclick="switchReelTab(this, 'For You')">For You</button>
+            <span>|</span>
+            <button class="reel-tab" onclick="switchReelTab(this, 'Following')">Following</button>
+            <span>|</span>
+            <button class="reel-tab" onclick="switchReelTab(this, 'Battles')">🥊 Battles</button>
+          </div>
+          <button class="icon-btn" id="muteBtn" style="color:#fff;background:rgba(0,0,0,0.4)" onclick="toggleMute()">🔊</button>
+        </div>
+
+        <div class="reel-bg-pattern">
+          <button class="reel-play-btn" id="reelPlayBtn" onclick="toggleReelPlay()">▶</button>
+        </div>
+
+        <div class="reel-right-actions">
+          <div class="avatar sm" style="border:2px solid #fff">RB</div>
+          <button class="reel-action-btn" onclick="showToast('🎁 Sent a Gift to Rita Ban!')">
+            <div class="reel-action-circle gift">🎁</div>
+          </button>
+          <button class="reel-action-btn" id="reelLikeBtn" onclick="toggleReelLike()">
+            <div class="reel-action-circle">🤍</div>
+            <span id="reelLikeCount">2</span>
+          </button>
+          <button class="reel-action-btn" onclick="openSimpleModal('💬 Reel Comments', 'Tika Ram: Awesome reel! 🔥\nBe the first to add a comment.')">
+            <div class="reel-action-circle">💬</div>
+            <span>0</span>
+          </button>
+          <button class="reel-action-btn" onclick="showToast('🔖 Reel saved!')">
+            <div class="reel-action-circle">🔖</div>
+            <span>0</span>
+          </button>
+          <button class="reel-action-btn" onclick="showToast('↗ Reel link copied!')">
+            <div class="reel-action-circle">↗</div>
+          </button>
+        </div>
+
+        <div class="reel-bottom-overlay">
+          <div style="display:flex;align-items:center;gap:8px">
+            <strong style="font-size:15px">Rita Ban <span class="verified">✓</span><span class="badge-orange">★</span></strong>
+            <button class="btn-follow" onclick="toggleFollow(this)" style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.4)">Follow</button>
+          </div>
+          <div class="reel-hashtags">#keepsupporting #thoplafamily #happynewyear2027</div>
+          <div style="font-size:12px;opacity:0.9">👥 Tika Ram and 1 other reacted</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 3: SEARCH ==================== -->
+    <section id="tab-search" class="page-view">
+      <header class="top-bar" style="gap:8px">
+        <button class="icon-btn" onclick="navigateTo('tab-home')">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="search-box" style="flex:1;padding:6px 12px">
+          <span style="color:var(--muted)">🔍</span>
+          <input type="text" id="globalSearchInput" placeholder="Search users, posts, pages..." oninput="filterSearchUsers()" />
+          <button style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px" onclick="clearSearch()">×</button>
+        </div>
+      </header>
+
+      <div class="pad" style="padding-bottom:6px;flex-shrink:0">
+        <div class="pills-row" id="searchFilterPills">
+          <button class="pill-btn active" onclick="setSearchFilter(this, 'Users')">Users</button>
+          <button class="pill-btn" onclick="setSearchFilter(this, 'Posts')">Posts</button>
+          <button class="pill-btn" onclick="setSearchFilter(this, 'Pages')">Pages</button>
+          <button class="pill-btn" onclick="setSearchFilter(this, 'Reels')">Reels</button>
+          <button class="pill-btn" onclick="setSearchFilter(this, 'Videos')">Videos</button>
+        </div>
+      </div>
+
+      <div class="page-scroll" id="searchResultsList"></div>
+    </section>
+
+    <!-- ==================== PAGE 4: MESSAGES ==================== -->
+    <section id="tab-messages" class="page-view">
+      <header class="top-bar">
+        <h2 class="top-title" style="font-size:20px">Messages</h2>
+        <button class="icon-btn soft-bg" title="New Message" onclick="showToast('✉️ Start a new conversation')">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </header>
+
+      <div class="page-scroll">
+        <div class="pad" style="padding-bottom:6px">
+          <div class="search-box" style="margin-bottom:10px">
+            <span style="color:var(--muted)">🔍</span>
+            <input type="text" id="chatSearchInput" placeholder="Search your chats" oninput="renderChats()" />
+          </div>
+
+          <div class="pills-row" style="margin-bottom:12px">
+            <button class="pill-btn white-active active" onclick="setChatFilter(this, 'all')">All</button>
+            <button class="pill-btn white-active" onclick="setChatFilter(this, 'unread')">Unread <span class="pill-count">2</span></button>
+            <button class="pill-btn white-active" onclick="setChatFilter(this, 'groups')">Groups <span class="pill-count">2</span></button>
+            <button class="pill-btn white-active" onclick="setChatFilter(this, 'direct')">Direct</button>
+          </div>
+
+          <div class="pin-banner" id="pinBanner">
+            <div>
+              <h4>🛡️ Protect your chats with a PIN</h4>
+              <p>Keep your messages when you change phones.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button style="background:none;border:none;color:#cbd5e1;font-size:12px;cursor:pointer" onclick="document.getElementById('pinBanner').style.display='none'">Later</button>
+              <button style="background:none;border:none;color:#fff;font-size:12px;font-weight:700;cursor:pointer" onclick="openSimpleModal('🔐 Set Chat PIN', 'Enter a 4-digit PIN in your Security settings to back up and lock your messages.')">Set PIN</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="chatList"></div>
+      </div>
+    </section>
+
+    <!-- CHAT CONVERSATION VIEW -->
+    <section id="page-chat-detail" class="page-view">
+      <header class="top-bar">
+        <div class="top-left">
+          <button class="icon-btn" onclick="navigateTo('tab-messages')">
+            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="avatar sm" id="chatDetailAvatar">TG</div>
+          <div>
+            <h4 id="chatDetailName" style="font-size:15px">Tech Group</h4>
+            <span style="font-size:11px;color:var(--green)">Online</span>
+          </div>
+        </div>
+        <button class="icon-btn" onclick="showToast('⋯ Chat options')">⋯</button>
+      </header>
+      <div class="chat-messages-area" id="chatMessagesArea"></div>
+      <div class="chat-input-bar">
+        <input type="text" id="chatMessageInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendChatMessage()" />
+        <button class="btn-primary" style="border-radius:999px;padding:8px 16px" onclick="sendChatMessage()">Send</button>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 5: PROFILE ==================== -->
+    <section id="tab-profile" class="page-view">
+      <header class="top-bar">
+        <div class="top-left">
+          <button class="icon-btn soft-bg" onclick="openDrawer()">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <span class="top-title" style="font-size:16px">@tech_group</span>
+        </div>
+        <div class="top-actions" style="gap:6px">
+          <button class="icon-btn soft-bg" title="Store" onclick="navigateTo('page-store')">🏪</button>
+          <button class="icon-btn soft-bg" title="Menu & Settings" onclick="navigateTo('page-menu')">⚙️</button>
+        </div>
+      </header>
+
+      <div class="page-scroll">
+        <div class="pad">
+          <div class="profile-head">
+            <div class="profile-avatar-wrap" onclick="showToast('📷 Update profile photo')">
+              <div class="avatar lg" style="background:linear-gradient(135deg,#334155,#0f172a)">TG</div>
+              <div class="cam-badge">📷</div>
+            </div>
+            <div style="flex:1">
+              <h3 style="font-size:18px;font-weight:800"><span id="profileNameText">Tech Group</span> <span class="verified">✓</span></h3>
+              <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+                <span class="badge-orange">★</span>
+                <span class="lv-badge">Lv 31</span>
+              </div>
+              <div class="profile-stats">
+                <div class="stat"><strong>2</strong><span>Posts</span></div>
+                <div class="stat"><strong>1,951</strong><span>Followers</span></div>
+                <div class="stat"><strong>235</strong><span>Following</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:13px;font-weight:600;margin-bottom:4px">Partner <span style="color:var(--muted)">• 1.63K likes</span></div>
+          <p id="profileBioText" style="font-size:13px;line-height:1.45;white-space:pre-line">Build a Global Live-Streaming Agency of content creation
+Contact-: Thopla Direct message</p>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">🏠 From damak 🔒</div>
+
+          <div class="profile-actions">
+            <button class="btn-secondary" onclick="openEditProfile()">Edit profile</button>
+            <button class="btn-secondary" onclick="showToast('✨ Thopla Studio opened')">Studio</button>
+            <button class="btn-secondary" onclick="showToast('🔗 Profile link copied!')">Share</button>
+          </div>
+
+          <div class="wallet-bar" onclick="openWalletModal()">
+            <div>🪙 <strong id="profileCoinText">1</strong> coins • 🔥 Streaks • 🎁 Refer</div>
+            <div style="color:var(--muted);font-weight:600">Wallet ›</div>
+          </div>
+
+          <div class="profile-tabs">
+            <button class="prof-tab active" onclick="switchProfileTab(this, 'Feed')">Feed</button>
+            <button class="prof-tab" onclick="switchProfileTab(this, 'Photos')">Photos</button>
+            <button class="prof-tab" onclick="switchProfileTab(this, 'Videos')">Videos</button>
+            <button class="prof-tab" onclick="switchProfileTab(this, 'Reels')">Reels</button>
+            <button class="prof-tab" onclick="switchProfileTab(this, 'Saved')">Saved</button>
+          </div>
+
+          <div id="profileTabContent">
+            <div class="composer-row">
+              <div class="avatar sm">TG</div>
+              <button class="composer-input-fake" onclick="openUploadModal('Text Post')">What's happening?</button>
+            </div>
+            <div class="card">
+              <div class="post-header">
+                <div class="post-author">
+                  <div class="avatar sm" style="background:#4338ca">TG</div>
+                  <div>
+                    <h4>Tech Group <span class="verified">✓</span></h4>
+                    <span>10 Dec</span>
+                  </div>
+                </div>
+              </div>
+              <p style="font-size:13px;line-height:1.45">कृपया Free information का लागी यो chat room हाम्रो Agency को सदस्यहरुले मात्र join गर्नुहोस्।</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 6: EXPLORE ==================== -->
+    <section id="page-explore" class="page-view">
+      <header class="top-bar">
+        <div class="top-left">
+          <button class="icon-btn" onclick="goBack()">
+            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div>
+            <h2 class="top-title" style="font-size:17px">Explore</h2>
+            <div style="font-size:11px;color:var(--muted)">Everything on Thopla, in one place</div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-scroll">
+        <div class="pad">
+          <div class="search-box" onclick="navigateTo('tab-search')" style="cursor:pointer">
+            <span>🔍</span>
+            <span style="color:var(--muted);font-size:14px">Search people, pages and hashtags</span>
+          </div>
+
+          <div class="explore-hero">
+            <span style="background:rgba(255,255,255,0.2);padding:3px 9px;border-radius:999px;font-size:10px;font-weight:700">✨ REELS</span>
+            <h3>Make a reel</h3>
+            <p>Effects, filters and songs, all in the camera</p>
+            <button class="hero-btn" onclick="openUploadModal('Reels')">Create →</button>
+          </div>
+
+          <div class="explore-3-grid">
+            <div class="exp-color-card" style="background:linear-gradient(135deg,#7c3aed,#6366f1)" onclick="showToast('👥 Rooms opened')">
+              <div style="font-size:20px">👥</div><h4>Rooms</h4><span>Chat in groups</span>
+            </div>
+            <div class="exp-color-card" style="background:linear-gradient(135deg,#ec4899,#db2777)" onclick="showToast('✨ Play Studio opened')">
+              <div style="font-size:20px">✨</div><h4>Play Studio</h4><span>Fun AI photos</span>
+            </div>
+            <div class="exp-color-card" style="background:linear-gradient(135deg,#10b981,#0d9488)" onclick="navigateTo('tab-videos')">
+              <div style="font-size:20px">▶️</div><h4>Videos</h4><span>Trending now</span>
+            </div>
+          </div>
+
+          <div class="exp-sec-title"><span class="exp-sec-bar" style="background:#ef4444"></span> Happening now</div>
+          <div class="exp-2-grid">
+            <div class="exp-tile" onclick="navigateTo('page-live-now')"><div>📺</div><h4>LIVE</h4><span>Watch or go live</span></div>
+            <div class="exp-tile" onclick="navigateTo('page-tournaments')"><div>🏆</div><h4>Tournaments</h4><span>Join a contest, win prizes</span></div>
+            <div class="exp-tile" onclick="showToast('🏙️ Mero Sahar opened')"><div>🏙️</div><h4>Mero Sahar</h4><span>Push your hometown to #1</span></div>
+          </div>
+
+          <div class="exp-sec-title"><span class="exp-sec-bar" style="background:#f97316"></span> Every day</div>
+          <div class="exp-2-grid">
+            <div class="exp-tile" onclick="showToast('🔥 Daily Streaks & Missions')"><div>🔥</div><h4>Daily Streaks & Missions</h4><span>Free coins every day</span></div>
+            <div class="exp-tile" onclick="showToast('🎁 Refer & Earn opened')"><div>🎁</div><h4>Refer & Earn</h4><span>Invite friends, earn rewards</span></div>
+          </div>
+
+          <div class="exp-sec-title"><span class="exp-sec-bar" style="background:#8b5cf6"></span> Watch & play</div>
+          <div class="exp-2-grid">
+            <div class="exp-tile" onclick="showToast('📊 Polls opened')"><div>📊</div><h4>Polls</h4><span>Vote on posts</span></div>
+            <div class="exp-tile" onclick="showToast('🤝 Connect opened')"><div>🤝</div><h4>Connect</h4><span>Meet new people</span></div>
+          </div>
+
+          <div class="exp-sec-title"><span class="exp-sec-bar" style="background:#ec4899"></span> Nepal</div>
+          <div class="exp-2-grid">
+            <div class="exp-tile" onclick="showToast('📰 News from Nepal')"><div>📰</div><h4>News</h4><span>Latest news from Nepal</span></div>
+            <div class="exp-tile" onclick="showToast('🌐 Thopla Sansar')"><div>🌐</div><h4>Thopla Sansar</h4><span>Thopla around the world</span></div>
+            <div class="exp-tile" onclick="showToast('文 Lipi converter opened')"><div>文</div><h4>Lipi</h4><span>Convert Nepali text</span></div>
+          </div>
+
+          <div class="exp-sec-title"><span class="exp-sec-bar" style="background:#06b6d4"></span> Creators</div>
+          <div class="exp-2-grid">
+            <div class="exp-tile" onclick="showToast('🚀 Creator Discovery')"><div>🚀</div><h4>Creator Discovery</h4><span>Find creators to follow</span></div>
+            <div class="exp-tile" onclick="showToast('🚩 Pages opened')"><div>🚩</div><h4>Pages</h4><span>Follow Pages you love</span></div>
+            <div class="exp-tile" onclick="showToast('📈 Thopla Studio')"><div>📈</div><h4>Thopla Studio</h4><span>Your earnings and insights</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 8: STORE ==================== -->
+    <section id="page-store" class="page-view">
+      <header class="top-bar">
+        <button class="icon-btn" onclick="goBack()">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <h2 class="top-title">Store</h2>
+        <button class="icon-btn" onclick="showToast('👑 VIP Benefits opened')">🏅</button>
+      </header>
+
+      <div class="page-scroll">
+        <div class="pad">
+          <div class="pills-row" style="margin-bottom:14px">
+            <button class="pill-btn active" onclick="switchStoreTab(this)">Popular</button>
+            <button class="pill-btn" onclick="switchStoreTab(this)">Avatar Frame</button>
+            <button class="pill-btn" onclick="switchStoreTab(this)">LIVE Entrance</button>
+            <button class="pill-btn" onclick="switchStoreTab(this)">VIP</button>
+            <button class="pill-btn" onclick="switchStoreTab(this)">My Decor</button>
+          </div>
+
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:10px">New This Month</h3>
+          <div class="store-grid">
+            <div class="store-card" onclick="openStoreItem('Shadow Storm Entrance', 2499, '⛈️')">
+              <span class="store-new">New</span><div class="store-preview">⛈️</div><h4>Shadow Storm En...</h4><div class="store-price">🪙 2,499</div>
+            </div>
+            <div class="store-card" onclick="openStoreItem('Angel Wings Entrance', 2499, '🪽')">
+              <span class="store-new">New</span><div class="store-preview">🪽</div><h4>Angel Wings Entr...</h4><div class="store-price">🪙 2,499</div>
+            </div>
+            <div class="store-card" onclick="openStoreItem('Fire Dragon Entrance', 2499, '🐉')">
+              <span class="store-new">New</span><div class="store-preview">🐉</div><h4>Fire Dragon Entra...</h4><div class="store-price">🪙 2,499</div>
+            </div>
+            <div class="store-card" onclick="openStoreItem('Royal Crown Entrance', 2499, '👑')">
+              <span class="store-new">New</span><div class="store-preview">👑</div><h4>Royal Crown Entr...</h4><div class="store-price">🪙 2,499</div>
+            </div>
+            <div class="store-card" onclick="openStoreItem('Black & Gold VIP', 1999, '⚜️')">
+              <div class="store-preview">⚜️</div><h4>Black & Gold VIP</h4><div class="store-price">🪙 1,999</div>
+            </div>
+            <div class="store-card" onclick="openStoreItem('Fire & Ice', 1999, '🔥')">
+              <div class="store-preview">🔥❄️</div><h4>Fire & Ice</h4><div class="store-price">🪙 1,999</div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h3 style="font-size:15px;font-weight:700">Avatar Frame</h3>
+            <span style="font-size:12px;color:var(--muted);cursor:pointer" onclick="showToast('Showing all frames')">All ›</span>
+          </div>
+          <div class="store-grid">
+            <div class="store-card" onclick="openStoreItem('Autumn Maple', 499, '🍁')">
+              <div class="store-preview">🍁</div><h4>Autumn Maple</h4><div class="store-price">🪙 499</div>
+            </div>
+            <div class="store-card" onclick="openStoreItem('Love Hearts', 499, '💖')">
+              <div class="store-preview">💖</div><h4>Love Hearts</h4><div class="store-price">🪙 499</div>
+            </div>
+            <div class="store-card" onclick="openStoreItem('Royal Gold & Diamond', 1999, '💎')">
+              <div class="store-preview">💎</div><h4>Royal Gold & Dia...</h4><div class="store-price">🪙 1,999</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="floating-coin-pill" onclick="openWalletModal()">
+          <span>🪙</span>
+          <span id="storeCoinCount">1</span>
+          <span class="coin-plus">+</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 9: MENU & SETTINGS ==================== -->
+    <section id="page-menu" class="page-view">
+      <header class="top-bar">
+        <button class="icon-btn" onclick="goBack()">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <h2 class="top-title">Menu</h2>
+        <button class="icon-btn" onclick="navigateTo('tab-search')">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </button>
+      </header>
+
+      <div class="page-scroll">
+        <div class="pad">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600">Places</div>
+          <div class="settings-row" onclick="showToast('🌐 Thopla Sansar')">
+            <div class="settings-row-left"><span>🌐</span><h4>Thopla Sansar</h4></div><span>›</span>
+          </div>
+          <div class="settings-row" onclick="showToast('🏙️ Mero Sahar')">
+            <div class="settings-row-left"><span>🏙️</span><h4>Mero Sahar</h4></div><span>›</span>
+          </div>
+
+          <div style="font-size:12px;color:var(--muted);margin:14px 0 8px;font-weight:600">Features</div>
+          <div class="menu-grid-2">
+            <div class="menu-chip" onclick="showToast('☀️ My Today')">☀️ My Today</div>
+            <div class="menu-chip" onclick="showToast('✨ Thopla Studio')">✨ Thopla Studio</div>
+            <div class="menu-chip" onclick="showToast('💼 Agency Center')">💼 Agency Center</div>
+            <div class="menu-chip" onclick="showToast('🚩 My Pages')">🚩 My Pages</div>
+            <div class="menu-chip" onclick="showToast('📢 Advertising')">📢 Advertising</div>
+            <div class="menu-chip" onclick="showToast('🚪 Rooms You Own')">🚪 Rooms You Own</div>
+            <div class="menu-chip" onclick="showToast('✉️ Room Invitations')">✉️ Room Invitations</div>
+            <div class="menu-chip" onclick="showToast('文 Lipi')">文 Lipi</div>
+          </div>
+
+          <div class="settings-row" onclick="showToast('🛡️ Security and Privacy')">
+            <div class="settings-row-left"><span>🛡️</span><h4>Security and Privacy</h4></div><span>›</span>
+          </div>
+          <div class="settings-row" onclick="cycleTheme()">
+            <div class="settings-row-left"><span>🌙</span><div><h4>Theme</h4><span id="themeLabel">System Default</span></div></div><span>›</span>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-left"><span>▶️</span><div><h4>Auto-play uploaded reel</h4><span>Navigate to reel after upload</span></div></div>
+            <label class="switch"><input type="checkbox" checked onchange="showToast(this.checked ? 'Auto-play ON' : 'Auto-play OFF')"><span class="slider"></span></label>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-left"><span>📉</span><div><h4>Data Saver</h4><span>Lower video quality on mobile data</span></div></div>
+            <label class="switch"><input type="checkbox" onchange="showToast(this.checked ? 'Data Saver ON' : 'Data Saver OFF')"><span class="slider"></span></label>
+          </div>
+          <div class="settings-row" onclick="showToast('💾 Storage & data')">
+            <div class="settings-row-left"><span>💾</span><h4>Storage & data</h4></div><span>›</span>
+          </div>
+
+          <div style="font-size:12px;color:var(--muted);margin:14px 0 8px;font-weight:600">Rewards & Referrals</div>
+          <div class="settings-row" onclick="showToast('💲 Earn Rewards')">
+            <div class="settings-row-left"><span>💲</span><h4>Earn Rewards</h4></div><span>›</span>
+          </div>
+          <div class="settings-row" onclick="navigateTo('page-store')">
+            <div class="settings-row-left"><span>🏪</span><h4>Store</h4></div><span>›</span>
+          </div>
+          <div class="settings-row" onclick="showToast('👑 VIP Membership')">
+            <div class="settings-row-left"><span>🏅</span><h4>VIP</h4></div><span>›</span>
+          </div>
+
+          <div style="font-size:12px;color:var(--muted);margin:14px 0 8px;font-weight:600">Help & Support</div>
+          <div class="settings-row" onclick="showToast('Privacy Policy')"><div class="settings-row-left"><span>🛡️</span><h4>Privacy Policy</h4></div><span>›</span></div>
+          <div class="settings-row" onclick="showToast('Terms of Use')"><div class="settings-row-left"><span>📄</span><h4>Terms of Use</h4></div><span>›</span></div>
+          <div class="settings-row" onclick="showToast('Community Guidelines')"><div class="settings-row-left"><span>🤝</span><h4>Community Guidelines</h4></div><span>›</span></div>
+          <div class="settings-row" onclick="showToast('Game and Reward Rules')"><div class="settings-row-left"><span>🏆</span><h4>Game and Reward Rules</h4></div><span>›</span></div>
+          <div class="settings-row" onclick="showToast('Recharge Agreement')"><div class="settings-row-left"><span>🧾</span><h4>Recharge Agreement</h4></div><span>›</span></div>
+          <div class="settings-row" onclick="showToast('Help & Support')"><div class="settings-row-left"><span>❓</span><h4>Help & Support</h4></div><span>›</span></div>
+          <div class="settings-row" onclick="showToast('FAQs')"><div class="settings-row-left"><span>💬</span><h4>FAQs</h4></div><span>›</span></div>
+
+          <div style="font-size:12px;color:var(--muted);margin:14px 0 8px;font-weight:600">Account</div>
+          <div class="settings-row" onclick="showToast('🚪 Logged out (demo)')">
+            <div class="settings-row-left"><span>🚪</span><h4>Log out</h4></div>
+          </div>
+
+          <div style="text-align:center;margin:20px 0 10px">
+            <div style="display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:16px">
+              <span class="brand-icon" style="width:22px;height:22px;font-size:12px">t.</span> thopla
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px">version 3.8.2</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 10: TOURNAMENTS ==================== -->
+    <section id="page-tournaments" class="page-view">
+      <header class="top-bar">
+        <button class="icon-btn" onclick="goBack()">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <h2 class="top-title">Tournaments</h2>
+        <button class="icon-btn" onclick="navigateTo('tab-search')">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </button>
+      </header>
+
+      <div class="page-scroll">
+        <div class="pad">
+          <div class="seg-tabs">
+            <button class="seg-tab active" onclick="setTournamentTab(this, 'active')">Active</button>
+            <button class="seg-tab" onclick="setTournamentTab(this, 'upcoming')">Upcoming</button>
+            <button class="seg-tab" onclick="setTournamentTab(this, 'completed')">Completed</button>
+          </div>
+          <div id="tournamentsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 11: LIVE NOW ==================== -->
+    <section id="page-live-now" class="page-view">
+      <header class="top-bar">
+        <button class="icon-btn" onclick="goBack()">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <h2 class="top-title" style="display:flex;align-items:center;gap:8px">
+          <span class="live-dot" style="width:9px;height:9px"></span> LIVE now
+        </h2>
+        <div style="width:38px"></div>
+      </header>
+
+      <div class="page-scroll">
+        <div class="pad" id="liveContentArea">
+          <div class="live-grid" id="liveGridRow1"></div>
+
+          <div class="hourly-ranking-card" onclick="openSimpleModal('🏆 Hourly Ranking', '#1 Kc Durga • 18,450 pts\n#2 Realhero80 • 14,220 pts\n#3 Binda Thapa Magar • 11,980 pts')">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div style="width:38px;height:38px;border-radius:50%;background:rgba(245,158,11,0.18);display:grid;place-items:center;font-size:18px">🏆</div>
+              <div>
+                <h4 style="font-size:14px;font-weight:800">Hourly ranking</h4>
+                <span style="font-size:12px;color:var(--muted)">#1 Kc Durga</span>
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);font-weight:600">
+              Ends in <span id="hourlyTimer" style="color:var(--text)">05:52</span> ›
+            </div>
+          </div>
+
+          <div class="live-grid" id="liveGridRow2"></div>
+
+          <div class="supporters-card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h4 style="font-size:14px;font-weight:800">🤝 Top supporters this week</h4>
+              <span style="color:var(--muted);cursor:pointer" onclick="openSimpleModal('Top Supporters', '1. Realhero80\n2. Kc Durga\n3. Hidden supporter\n4. Dg Agency\n5. Everestgroup')">›</span>
+            </div>
+            <div class="supporters-row">
+              <div class="supporter-item" onclick="showToast('👑 #1 Realhero80')">
+                <div class="sup-avatar gold" style="background:linear-gradient(135deg,#0284c7,#1d4ed8)">R<span class="sup-rank">1</span></div>
+                <span class="sup-name">Realhero80</span>
+              </div>
+              <div class="supporter-item" onclick="showToast('🥈 #2 Kc Durga')">
+                <div class="sup-avatar silver" style="background:linear-gradient(135deg,#0d9488,#0f766e)">K<span class="sup-rank">2</span></div>
+                <span class="sup-name">Kc Durga</span>
+              </div>
+              <div class="supporter-item" onclick="showToast('🔒 Hidden supporter')">
+                <div class="sup-avatar" style="border:2px solid #92400e">🔒<span class="sup-rank">3</span></div>
+                <span class="sup-name">Hidden sup...</span>
+              </div>
+              <div class="supporter-item" onclick="showToast('#4 Dg Agency')">
+                <div class="sup-avatar" style="background:linear-gradient(135deg,#334155,#0f172a)">DG<span class="sup-rank">4</span></div>
+                <span class="sup-name">Dg Agency...</span>
+              </div>
+              <div class="supporter-item" onclick="showToast('💖 #5 Everestgroup')">
+                <div class="sup-avatar pink" style="background:linear-gradient(135deg,#0369a1,#be185d)">EV<span class="sup-rank">5</span></div>
+                <span class="sup-name">Everestgro...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="live-grid" id="liveGridRow3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 7: EXPLORE THOPLA DRAWER ==================== -->
+    <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+    <aside class="drawer" id="sideDrawer">
+      <div class="card" style="display:flex;align-items:center;gap:10px;cursor:pointer" onclick="closeDrawer(); navigateTo('tab-profile')">
+        <div class="avatar sm">TG</div>
+        <div style="flex:1">
+          <h4 style="font-size:14px">Tech Group</h4>
+          <span style="font-size:12px;color:var(--muted)">@tech_group</span>
+        </div>
+        <span>›</span>
+      </div>
+
+      <div class="search-box" style="margin-bottom:14px">
+        <span>🔍</span>
+        <input type="text" placeholder="Search pages & menu..." oninput="filterDrawer(this.value)" />
+      </div>
+
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px;padding-left:6px">Explore Thopla</div>
+      <div id="drawerItemsList">
+        <div class="drawer-item" onclick="closeDrawer(); openWalletModal()"><div class="drawer-icon">👛</div><div class="drawer-text"><h4>Available Coin Balance</h4><span>1 coins • 2.0 K diamonds</span></div><span>›</span></div>
+        <div class="drawer-item" onclick="closeDrawer(); showToast('🔥 Daily Streaks & Missions')"><div class="drawer-icon">🔥</div><div class="drawer-text"><h4>Daily Streaks & Missions</h4><span>Check in daily and complete tasks</span></div><span>›</span></div>
+        <div class="drawer-item" onclick="closeDrawer(); showToast('🎁 Refer & Earn')"><div class="drawer-icon">🎁</div><div class="drawer-text"><h4>Refer & Earn</h4><span>Country challenges and coin rewards</span></div><span>›</span></div>
+        <div class="drawer-item" onclick="closeDrawer(); showToast('🩸 Blood Connect')"><div class="drawer-icon blood">🩸</div><div class="drawer-text"><h4>Blood Connect</h4><span>Find blood donors nearby</span></div><span>›</span></div>
+        <div style="height:1px;background:var(--border);margin:8px 0"></div>
+        <div class="drawer-item" onclick="closeDrawer(); showToast('🌐 Thopla Sansar')"><div class="drawer-icon">🌐</div><div class="drawer-text"><h4>Thopla Sansar</h4><span>From Nepal to the world...</span></div><span>›</span></div>
+        <div class="drawer-item" onclick="closeDrawer(); showToast('🏙️ Mero Sahar')"><div class="drawer-icon">🏙️</div><div class="drawer-text"><h4>Mero Sahar</h4><span>Push your hometown to #1 in Nepal</span></div><span>›</span></div>
+        <div class="drawer-item" onclick="closeDrawer(); showToast('🚩 Pages')"><div class="drawer-icon">🚩</div><div class="drawer-text"><h4>Pages</h4><span>Nepali communities, news, and places</span></div><span>›</span></div>
+        <div class="drawer-item" onclick="closeDrawer(); showToast('🚀 Creator Discovery')"><div class="drawer-icon">🚀</div><div class="drawer-text"><h4>Creator Discovery</h4><span>Rising stars & viral picks</span></div><span>›</span></div>
+        <div class="drawer-item" onclick="closeDrawer(); navigateTo('tab-videos')"><div class="drawer-icon">▶️</div><div class="drawer-text"><h4>Videos</h4><span>Watch fresh video posts</span></div><span>›</span></div>
+        <div class="drawer-item" onclick="closeDrawer(); navigateTo('page-tournaments')"><div class="drawer-icon">🏆</div><div class="drawer-text"><h4>Tournaments</h4><span>Join and compete together</span></div><span>›</span></div>
+        <div class="drawer-item" onclick="closeDrawer(); showToast('👥 Rooms')"><div class="drawer-icon">👥</div><div class="drawer-text"><h4>Rooms</h4><span>Find your community</span></div><span>›</span></div>
+        <div style="height:1px;background:var(--border);margin:8px 0"></div>
+        <div class="drawer-item" onclick="closeDrawer(); navigateTo('page-menu')"><div class="drawer-icon">⚙️</div><div class="drawer-text"><h4>Menu</h4><span>Profile Settings</span></div><span>›</span></div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN BOTTOM NAVIGATION (Always Fixed) ==================== -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Bottom Navigation">
+      <button class="nav-btn active" data-tab="tab-home" aria-label="Home" onclick="navigateTo('tab-home')">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+      </button>
+      <button class="nav-btn" data-tab="tab-videos" aria-label="Videos" onclick="navigateTo('tab-videos')">
+        <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="14" height="14" rx="2.5"/><path d="M16.5 9.5L21.5 7v10l-5-2.5z"/></svg>
+      </button>
+      <button class="nav-btn" id="centerBtn" data-tab="tab-search" aria-label="Search" onclick="handleCenterClick()">
+        <div class="center-icon-wrap" id="centerIcon">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </div>
+      </button>
+      <button class="nav-btn" data-tab="tab-messages" aria-label="Messages" onclick="navigateTo('tab-messages')">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </button>
+      <button class="nav-btn" data-tab="tab-profile" aria-label="Profile" onclick="navigateTo('tab-profile')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      </button>
+    </nav>
+
+    <!-- ==================== DEDICATED LIVE-ONLY BOTTOM NAV ==================== -->
+    <nav class="live-bottom-nav" id="liveBottomNav" aria-label="LIVE Navigation">
+      <button class="live-nav-btn" data-live="following" onclick="setLiveTab(this, 'following')">
+        <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Following</span>
+      </button>
+      <button class="live-nav-btn active" data-live="hot" onclick="setLiveTab(this, 'hot')">
+        <svg viewBox="0 0 24 24"><path d="M12 2c.5 4-2 6-2 9a4 4 0 0 0 8 0c0-3-2-5-2-7 3 2 5 6 5 9a9 9 0 1 1-18 0c0-4 3-7 9-11z"/></svg>
+        <span>Hot</span>
+      </button>
+      <button class="live-nav-btn" onclick="openGoLiveModal()" aria-label="Go Live">
+        <div class="go-live-circle">((•))</div>
+      </button>
+      <button class="live-nav-btn" data-live="video" onclick="setLiveTab(this, 'video')">
+        <svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>
+        <span>Video</span>
+      </button>
+      <button class="live-nav-btn" data-live="audio" onclick="setLiveTab(this, 'audio')">
+        <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/></svg>
+        <span>Audio</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- UPLOAD / CREATE MODAL -->
+  <div class="modal-overlay" id="uploadModal" onclick="if(event.target===this) closeUploadModal()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="uploadModalTitle">Create New Post</h3>
+        <button class="close-btn" onclick="closeUploadModal()">×</button>
+      </div>
+      <div class="upload-grid" id="uploadGrid">
+        <button class="upload-option" onclick="selectUploadType('Text Post')">📝 Text Post</button>
+        <button class="upload-option" onclick="selectUploadType('Video')">🎥 Video</button>
+        <button class="upload-option" onclick="selectUploadType('Photos')">🖼️ Photos</button>
+        <button class="upload-option" onclick="selectUploadType('Reels')">🎬 Reels</button>
+      </div>
+      <div id="uploadComposer" style="display:none">
+        <textarea class="form-textarea" id="uploadText" placeholder="Write something for your post..."></textarea>
+        <button class="btn-primary" style="width:100%" onclick="publishPost()">Publish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT PROFILE MODAL -->
+  <div class="modal-overlay center" id="editProfileModal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="dialog-box">
+      <div class="sheet-header">
+        <h3>Edit Profile</h3>
+        <button class="close-btn" onclick="document.getElementById('editProfileModal').classList.remove('open')">×</button>
+      </div>
+      <input type="text" class="form-input" id="editNameInput" placeholder="Display Name" />
+      <textarea class="form-textarea" id="editBioInput" placeholder="Bio"></textarea>
+      <button class="btn-primary" style="width:100%" onclick="saveProfileEdit()">Save Changes</button>
+    </div>
+  </div>
+
+  <!-- WALLET / RECHARGE MODAL -->
+  <div class="modal-overlay center" id="walletModal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="dialog-box">
+      <div class="sheet-header">
+        <h3>🪙 Wallet & Recharge</h3>
+        <button class="close-btn" onclick="document.getElementById('walletModal').classList.remove('open')">×</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Balance: <strong id="modalCoinBalance" style="color:var(--text)">1</strong> coins • 2.0 K diamonds</p>
+      <div class="upload-grid">
+        <button class="upload-option" onclick="addCoins(500)">🪙 500 Coins<span style="font-size:11px;color:var(--muted)">NPR 499</span></button>
+        <button class="upload-option" onclick="addCoins(2500)">🪙 2,500 Coins<span style="font-size:11px;color:var(--muted)">NPR 1,999</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMPLE INFO / STORE ITEM MODAL -->
+  <div class="modal-overlay center" id="simpleModal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="dialog-box">
+      <div class="sheet-header">
+        <h3 id="simpleModalTitle">Info</h3>
+        <button class="close-btn" onclick="document.getElementById('simpleModal').classList.remove('open')">×</button>
+      </div>
+      <p id="simpleModalBody" style="font-size:14px;line-height:1.55;white-space:pre-line;color:var(--muted);margin-bottom:14px"></p>
+      <button class="btn-primary" style="width:100%" id="simpleModalBtn" onclick="document.getElementById('simpleModal').classList.remove('open')">OK</button>
+    </div>
+  </div>
+
+  <!-- GO LIVE MODAL -->
+  <div class="modal-overlay" id="goLiveModal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3>📡 Go Live on Thopla</h3>
+        <button class="close-btn" onclick="document.getElementById('goLiveModal').classList.remove('open')">×</button>
+      </div>
+      <div class="upload-grid">
+        <button class="upload-option" onclick="document.getElementById('goLiveModal').classList.remove('open'); showToast('🎥 Starting Video Live...')">
+          <span style="font-size:28px">🎥</span>
+          <span>Video Live</span>
+        </button>
+        <button class="upload-option" onclick="document.getElementById('goLiveModal').classList.remove('open'); showToast('🎙️ Starting Audio Live...')">
+          <span style="font-size:28px">🎙️</span>
+          <span>Audio Live</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentView = 'tab-home';
+    let lastView = 'tab-home';
+    let coins = 1;
+    let chatFilter = 'all';
+    let activeChatId = null;
+    let themeIdx = 0;
+    const themes = ['System Default', 'Dark', 'Light'];
+    let reelLikes = 2;
+    let reelLiked = false;
+    let reelMuted = false;
+    let activeTournamentTab = 'active';
+    let activeLiveTab = 'hot';
+    let joinedTournaments = {};
+
+    const searchSVG = `<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`;
+    const plusSVG = `<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>`;
+
+    const searchUsers = [
+      { name: 'Bijay Blon', handle: '@bijay_blon', verified: true, badge: true, tag: 'Friends' },
+      { name: 'Bijaya Bc', handle: '@bijaya_bc', verified: false, badge: false },
+      { name: 'Bijay Tamu', handle: '@bijay_tamu', verified: false, badge: false },
+      { name: 'Bijay Gupta', handle: '@bijay_gupta', verified: false, badge: true },
+      { name: 'Bijay Singh', handle: '@bijay_singh', verified: false, badge: false },
+      { name: 'Bijaya Kumar Bhattarai', handle: '@bhattaraibijay', verified: true, badge: true },
+      { name: 'Bijaya Subedi', handle: '@bijaya_subedi', verified: false, badge: false },
+      { name: 'Bijaya Poudel', handle: '@gharnepal', verified: false, badge: true },
+      { name: 'Bijay Thapa', handle: '@bijay', verified: false, badge: false },
+      { name: 'Bijay Dhami', handle: '@bijayd', verified: false, badge: false },
+      { name: 'Bijay Limbu', handle: '@bijayl', verified: false, badge: false },
+      { name: 'Bijay Khadka', handle: '@bijay_khadka', verified: false, badge: false }
+    ];
+
+    const chatsData = [
+      { id: 'c1', name: 'Tech Group', preview: 'You: welcome 😊', time: '15 Dec', unread: 0, type: 'groups', pinned: true, messages: [{ from: 'them', text: 'Welcome to Tech Group!' }, { from: 'me', text: 'welcome 😊' }] },
+      { id: 'c2', name: 'all members chat', preview: 'https://www.thopla.com/PISRdcJehBBCV...', time: '2:13 PM', unread: 9, type: 'groups', pinned: true, messages: [{ from: 'them', text: 'Join our live room now!' }, { from: 'them', text: 'https://www.thopla.com/PISRdcJehBBCV...' }] },
+      { id: 'c3', name: 'Har Har Mahadev 🙏', preview: 'https://www.thopla.com/EBERKszISP7PJujh/', time: '1:57 PM', unread: 6, type: 'groups', pinned: false, messages: [{ from: 'them', text: 'Har Har Mahadev! 🙏' }] },
+      { id: 'c4', name: 'Januka Shrestha', preview: 'Hus', time: 'Yesterday', unread: 0, type: 'direct', pinned: false, messages: [{ from: 'me', text: 'Bholi live aaunu hai!' }, { from: 'them', text: 'Hus' }] },
+      { id: 'c5', name: 'asmita karki', preview: 'You: 😆', time: 'Yesterday', unread: 0, type: 'direct', pinned: false, messages: [{ from: 'them', text: 'Tyo reel ramro thiyo' }, { from: 'me', text: '😆' }] },
+      { id: 'c6', name: 'Anjana Sharma', preview: 'You: milchha ni sabai kura milchh ni hamroma', time: 'Yesterday', unread: 0, type: 'direct', pinned: false, messages: [{ from: 'them', text: 'Agency join garna milchha?' }, { from: 'me', text: 'milchha ni sabai kura milchh ni hamroma' }] },
+      { id: 'c7', name: 'Ram Kumar Thapa', preview: 'https://thopla.com/battle/Xzcms7sKhm50OFpv', time: 'Yesterday', unread: 0, type: 'direct', pinned: false, messages: [{ from: 'them', text: 'https://thopla.com/battle/Xzcms7sKhm50OFpv' }] }
+    ];
+
+    function navigateTo(viewId) {
+      if (currentView !== viewId && viewId !== 'page-chat-detail') {
+        lastView = currentView;
+      }
+      currentView = viewId;
+
+      document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById(viewId);
+      if (target) target.classList.add('active');
+
+      const bottomNav = document.getElementById('bottomNav');
+      const liveBottomNav = document.getElementById('liveBottomNav');
+
+      if (viewId === 'page-live-now') {
+        bottomNav.classList.add('hidden');
+        liveBottomNav.classList.add('visible');
+      } else {
+        liveBottomNav.classList.remove('visible');
+        bottomNav.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === viewId);
+      });
+
+      const centerBtn = document.getElementById('centerBtn');
+      const centerIcon = document.getElementById('centerIcon');
+      if (viewId === 'tab-videos') {
+        centerBtn.classList.add('is-plus');
+        centerBtn.setAttribute('aria-label', 'Create Post');
+        centerIcon.innerHTML = plusSVG;
+      } else {
+        centerBtn.classList.remove('is-plus');
+        centerBtn.setAttribute('aria-label', 'Search');
+        centerIcon.innerHTML = searchSVG;
+      }
+
+      const scroller = target ? target.querySelector('.page-scroll') : null;
+      if (scroller) scroller.scrollTop = 0;
+    }
+
+    function goBack() {
+      navigateTo(lastView && lastView !== currentView ? lastView : 'tab-home');
+    }
+
+    function handleCenterClick() {
+      if (currentView === 'tab-videos') {
+        openUploadModal();
+      } else {
+        navigateTo('tab-search');
+      }
+    }
+
+    // Drawer
+    function openDrawer() {
+      document.getElementById('drawerOverlay').classList.add('open');
+      document.getElementById('sideDrawer').classList.add('open');
+    }
+    function closeDrawer() {
+      document.getElementById('drawerOverlay').classList.remove('open');
+      document.getElementById('sideDrawer').classList.remove('open');
+    }
+    function filterDrawer(q) {
+      const term = q.toLowerCase();
+      document.querySelectorAll('#drawerItemsList .drawer-item').forEach(item => {
+        item.style.display = item.textContent.toLowerCase().includes(term) ? 'flex' : 'none';
+      });
+    }
+
+    // Search
+    function filterSearchUsers() {
+      const q = document.getElementById('globalSearchInput').value.toLowerCase();
+      const list = document.getElementById('searchResultsList');
+      const filtered = searchUsers.filter(u => u.name.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q));
+      list.innerHTML = filtered.length ? filtered.map(u => `
+        <div class="user-row">
+          <div class="user-row-left">
+            <div class="avatar sm" style="background:linear-gradient(135deg,#4f46e5,#ec4899)">${u.name.charAt(0)}</div>
+            <div class="user-info">
+              <h4>${u.name} ${u.verified ? '<span class="verified">✓</span>' : ''} ${u.badge ? '<span class="badge-orange">★</span>' : ''} ${u.tag ? `<span class="friends-tag">${u.tag}</span>` : ''}</h4>
+              <span>${u.handle}</span>
+            </div>
+          </div>
+          <button class="btn-follow" onclick="toggleFollow(this)">Follow</button>
+        </div>
+      `).join('') : `<div class="pad" style="text-align:center;color:var(--muted)">No users found</div>`;
+    }
+
+    function clearSearch() {
+      document.getElementById('globalSearchInput').value = '';
+      filterSearchUsers();
+    }
+
+    function setSearchFilter(btn, label) {
+      document.querySelectorAll('#searchFilterPills .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      showToast(`Filtered by ${label}`);
+    }
+
+    // Messages
+    function renderChats() {
+      const q = (document.getElementById('chatSearchInput')?.value || '').toLowerCase();
+      const list = document.getElementById('chatList');
+      const filtered = chatsData.filter(c => {
+        const matchesQ = c.name.toLowerCase().includes(q) || c.preview.toLowerCase().includes(q);
+        if (!matchesQ) return false;
+        if (chatFilter === 'unread') return c.unread > 0;
+        if (chatFilter === 'groups') return c.type === 'groups';
+        if (chatFilter === 'direct') return c.type === 'direct';
+        return true;
+      });
+      list.innerHTML = filtered.map(c => `
+        <div class="chat-row" onclick="openChat('${c.id}')">
+          <div class="avatar" style="background:${c.type==='groups'?'#4338ca':'linear-gradient(135deg,#ec4899,#6366f1)'}">${c.name.slice(0,2).toUpperCase()}</div>
+          <div class="chat-meta">
+            <div class="chat-top">
+              <span class="chat-name">${c.name}</span>
+              <span class="chat-time">${c.time}</span>
+            </div>
+            <div class="chat-bottom">
+              <span class="chat-preview">${c.preview}</span>
+              ${c.unread > 0 ? `<span class="unread-badge">${c.unread}</span>` : (c.pinned ? '<span>📌</span>' : '')}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setChatFilter(btn, type) {
+      chatFilter = type;
+      document.querySelectorAll('#tab-messages .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderChats();
+    }
+
+    function openChat(id) {
+      activeChatId = id;
+      const chat = chatsData.find(c => c.id === id);
+      if (!chat) return;
+      chat.unread = 0;
+      document.getElementById('chatDetailName').textContent = chat.name;
+      document.getElementById('chatDetailAvatar').textContent = chat.name.slice(0,2).toUpperCase();
+      renderChatMessages(chat);
+      navigateTo('page-chat-detail');
+      renderChats();
+    }
+
+    function renderChatMessages(chat) {
+      const area = document.getElementById('chatMessagesArea');
+      area.innerHTML = chat.messages.map(m => `<div class="bubble ${m.from}">${m.text}</div>`).join('');
+      area.scrollTop = area.scrollHeight;
+    }
+
+    function sendChatMessage() {
+      const input = document.getElementById('chatMessageInput');
+      const text = input.value.trim();
+      if (!text || !activeChatId) return;
+      const chat = chatsData.find(c => c.id === activeChatId);
+      chat.messages.push({ from: 'me', text });
+      chat.preview = 'You: ' + text;
+      chat.time = 'Now';
+      input.value = '';
+      renderChatMessages(chat);
+      renderChats();
+    }
+
+    // Interactions
+    function toggleFollow(btn) {
+      const isFollowing = btn.classList.toggle('following');
+      btn.textContent = isFollowing ? 'Following' : 'Follow';
+      showToast(isFollowing ? '✅ Following' : 'Unfollowed');
+    }
+
+    function toggleLike(btn, base) {
+      const liked = btn.classList.toggle('liked');
+      btn.innerHTML = `${liked ? '❤️' : '🤍'} <span>${liked ? base + 1 : base}</span>`;
+    }
+
+    function toggleSave(btn) {
+      const saved = btn.classList.toggle('saved');
+      btn.textContent = saved ? '🔖 Saved' : '🔖 Save';
+      showToast(saved ? '🔖 Saved to profile' : 'Removed from saved');
+    }
+
+    // Reels
+    function switchReelTab(btn, name) {
+      document.querySelectorAll('.reel-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      showToast(`Showing ${name}`);
+    }
+    function toggleReelLike() {
+      reelLiked = !reelLiked;
+      reelLikes += reelLiked ? 1 : -1;
+      document.getElementById('reelLikeBtn').querySelector('.reel-action-circle').textContent = reelLiked ? '❤️' : '🤍';
+      document.getElementById('reelLikeCount').textContent = reelLikes;
+    }
+    function toggleMute() {
+      reelMuted = !reelMuted;
+      document.getElementById('muteBtn').textContent = reelMuted ? '🔇' : '🔊';
+      showToast(reelMuted ? 'Muted' : 'Unmuted');
+    }
+    function toggleReelPlay() {
+      const btn = document.getElementById('reelPlayBtn');
+      btn.textContent = btn.textContent === '▶' ? '❚❚' : '▶';
+    }
+
+    // Profile
+    function openEditProfile() {
+      document.getElementById('editNameInput').value = document.getElementById('profileNameText').textContent;
+      document.getElementById('editBioInput').value = document.getElementById('profileBioText').textContent;
+      document.getElementById('editProfileModal').classList.add('open');
+    }
+    function saveProfileEdit() {
+      const name = document.getElementById('editNameInput').value.trim();
+      const bio = document.getElementById('editBioInput').value.trim();
+      if (name) document.getElementById('profileNameText').textContent = name;
+      if (bio) document.getElementById('profileBioText').textContent = bio;
+      document.getElementById('editProfileModal').classList.remove('open');
+      showToast('✅ Profile updated!');
+    }
+    function switchProfileTab(btn, tab) {
+      document.querySelectorAll('.prof-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const box = document.getElementById('profileTabContent');
+      if (tab === 'Feed') {
+        box.innerHTML = `<div class="card"><h4>Tech Group</h4><p style="font-size:13px;margin-top:6px">कृपया Free information का लागी यो chat room हाम्रो Agency को सदस्यहरुले मात्र join गर्नुहोस्।</p></div>`;
+      } else {
+        box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:26px">Showing ${tab} on @tech_group</div>`;
+      }
+    }
+
+    // Store & Wallet
+    function switchStoreTab(btn) {
+      document.querySelectorAll('#page-store .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    function openStoreItem(name, price, icon) {
+      document.getElementById('simpleModalTitle').textContent = `${icon} ${name}`;
+      document.getElementById('simpleModalBody').textContent = `Price: 🪙 ${price} coins\nYour balance: 🪙 ${coins} coins`;
+      const btn = document.getElementById('simpleModalBtn');
+      btn.textContent = coins >= price ? 'Purchase Now' : 'Recharge Coins';
+      btn.onclick = () => {
+        document.getElementById('simpleModal').classList.remove('open');
+        if (coins >= price) {
+          coins -= price;
+          updateCoinsUI();
+          showToast(`✅ Purchased ${name}!`);
+        } else {
+          openWalletModal();
+        }
+        btn.onclick = () => document.getElementById('simpleModal').classList.remove('open');
+        btn.textContent = 'OK';
+      };
+      document.getElementById('simpleModal').classList.add('open');
+    }
+    function openWalletModal() {
+      updateCoinsUI();
+      document.getElementById('walletModal').classList.add('open');
+    }
+    function addCoins(amount) {
+      coins += amount;
+      updateCoinsUI();
+      document.getElementById('walletModal').classList.remove('open');
+      showToast(`🪙 Added ${amount} coins!`);
+    }
+    function updateCoinsUI() {
+      document.getElementById('profileCoinText').textContent = coins;
+      document.getElementById('storeCoinCount').textContent = coins;
+      document.getElementById('modalCoinBalance').textContent = coins;
+    }
+
+    // Upload Modal
+    function openUploadModal(preselect) {
+      document.getElementById('uploadModal').classList.add('open');
+      document.getElementById('uploadGrid').style.display = preselect ? 'none' : 'grid';
+      document.getElementById('uploadComposer').style.display = preselect ? 'block' : 'none';
+      document.getElementById('uploadModalTitle').textContent = preselect ? `Create ${preselect}` : 'Create New Post';
+      document.getElementById('uploadText').value = '';
+    }
+    function closeUploadModal() {
+      document.getElementById('uploadModal').classList.remove('open');
+    }
+    function selectUploadType(type) {
+      document.getElementById('uploadModalTitle').textContent = `Create ${type}`;
+      document.getElementById('uploadGrid').style.display = 'none';
+      document.getElementById('uploadComposer').style.display = 'block';
+    }
+    function publishPost() {
+      const text = document.getElementById('uploadText').value.trim();
+      if (text) {
+        const feed = document.getElementById('home-feed-list');
+        const el = document.createElement('article');
+        el.className = 'post-card';
+        el.innerHTML = `<div class="post-header"><div class="post-author"><div class="avatar sm">TG</div><div><h4>Tech Group <span class="verified">✓</span></h4><span>Just now</span></div></div></div><p class="post-text">${text}</p><div class="post-actions"><button class="post-act-btn" onclick="toggleLike(this,0)">🤍 <span>0</span></button><button class="post-act-btn">💬 0</button><button class="post-act-btn" onclick="showToast('🔗 Link copied!')">↗ Share</button></div>`;
+        feed.prepend(el);
+      }
+      closeUploadModal();
+      showToast('✅ Published successfully!');
+    }
+
+    // Theme & Modals
+    function cycleTheme() {
+      themeIdx = (themeIdx + 1) % themes.length;
+      document.getElementById('themeLabel').textContent = themes[themeIdx];
+      document.body.classList.toggle('light-theme', themes[themeIdx] === 'Light');
+      showToast(`Theme: ${themes[themeIdx]}`);
+    }
+    function openSimpleModal(title, body) {
+      document.getElementById('simpleModalTitle').textContent = title;
+      document.getElementById('simpleModalBody').textContent = body;
+      const btn = document.getElementById('simpleModalBtn');
+      btn.textContent = 'Close';
+      btn.onclick = () => document.getElementById('simpleModal').classList.remove('open');
+      document.getElementById('simpleModal').classList.add('open');
+    }
+    function openStory(name, text) {
+      openSimpleModal(`Story • ${name}`, text);
+    }
+
+    // Tournaments
+    const tournamentsData = {
+      active: [
+        {
+          id: 't1',
+          title: '📸 New Year 2027 Photo Competition by Realhero80 🎉',
+          hashtag: '#NewYear2027',
+          stats: '2.7 K joined · 2.7 K entries · 113 K likes',
+          date: '13 Dec - 31 Dec 2026',
+          prize: 'NPR 15,000',
+          bannerBg: 'linear-gradient(135deg, #1d4ed8 0%, #dc2626 55%, #f59e0b 100%)',
+          bannerBig: '2027',
+          bannerSub: 'Rs. 15,000/-',
+          type: 'Photo'
+        },
+        {
+          id: 't2',
+          title: '🤍 Me & My Moments 2026',
+          hashtag: '#ThoplaMoments2026',
+          stats: '4.5 K joined · 4.5 K entries · 150 K likes',
+          date: '17 Nov - 31 Dec 2026',
+          prize: 'NPR 10,000',
+          bannerBg: 'linear-gradient(135deg, #0f172a 0%, #0284c7 50%, #ec4899 100%)',
+          bannerBig: '2026',
+          bannerSub: 'NPR 10,000',
+          type: 'Photo'
+        }
+      ],
+      upcoming: [
+        {
+          id: 't3',
+          title: '🎤 Thopla Voice Star Season 2',
+          hashtag: '#ThoplaVoiceS2',
+          stats: '820 pre-registered',
+          date: '05 Jan - 25 Jan 2027',
+          prize: 'NPR 25,000',
+          bannerBg: 'linear-gradient(135deg, #4f46e5, #9333ea)',
+          bannerBig: 'LIVE',
+          bannerSub: 'Rs. 25,000/-',
+          type: 'Audio'
+        }
+      ],
+      completed: [
+        {
+          id: 't4',
+          title: '🪔 Tihar Lights Photo Contest 2026',
+          hashtag: '#TiharLights2026',
+          stats: '6.1 K joined · Winner: Kc Durga',
+          date: '01 Nov - 12 Nov 2026',
+          prize: 'NPR 12,000',
+          bannerBg: 'linear-gradient(135deg, #7c2d12, #b45309)',
+          bannerBig: 'DONE',
+          bannerSub: 'Ended',
+          type: 'Photo'
+        }
+      ]
+    };
+
+    function setTournamentTab(btn, tab) {
+      activeTournamentTab = tab;
+      document.querySelectorAll('#page-tournaments .seg-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTournaments();
+    }
+
+    function toggleJoinTournament(id) {
+      joinedTournaments[id] = !joinedTournaments[id];
+      renderTournaments();
+      showToast(joinedTournaments[id] ? '✅ Joined tournament!' : 'Left tournament');
+    }
+
+    function renderTournaments() {
+      const list = document.getElementById('tournamentsList');
+      const items = tournamentsData[activeTournamentTab] || [];
+      list.innerHTML = items.map(t => `
+        <article class="tourn-card">
+          <div class="tourn-banner" style="background:${t.bannerBg}">
+            <div class="tourn-banner-top">
+              <span class="tourn-badge-active" style="background:${activeTournamentTab==='active'?'rgba(16,185,129,0.92)':activeTournamentTab==='upcoming'?'rgba(59,130,246,0.92)':'rgba(107,114,128,0.92)'}">● ${activeTournamentTab.charAt(0).toUpperCase()+activeTournamentTab.slice(1)}</span>
+              <span class="tourn-badge-type">📷 ${t.type}</span>
+            </div>
+            <div class="tourn-banner-center">
+              <div style="font-size:38px;font-weight:900;letter-spacing:-1px;text-shadow:0 3px 12px rgba(0,0,0,0.45)">${t.bannerBig}</div>
+              <div style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.25);padding:6px 12px;border-radius:12px;font-weight:800;font-size:13px">${t.bannerSub}</div>
+            </div>
+          </div>
+          <div class="tourn-body">
+            <h3 class="tourn-title">${t.title}</h3>
+            <span class="tourn-hashtag">${t.hashtag}</span>
+            <div class="tourn-stats-row">
+              <div class="tourn-stats-text">${t.stats}</div>
+              ${activeTournamentTab === 'completed' ? '' : `<button class="tourn-join-btn ${joinedTournaments[t.id] ? 'joined' : ''}" onclick="toggleJoinTournament('${t.id}')">${joinedTournaments[t.id] ? '✓ Joined' : '📷 Join'}</button>`}
+            </div>
+            <div class="tourn-meta-line">📅 ${t.date}</div>
+            <div class="tourn-meta-line">🏆 <strong>Prize pool: ${t.prize}</strong></div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // LIVE now
+    const liveStreamers = [
+      { name: 'Binda Thapa Magar', viewers: 100, badge: 'Hot now', type: 'audio', following: true, bg: 'linear-gradient(155deg,#334155,#7f1d1d)' },
+      { name: 'BlackMamba', viewers: 56, badge: 'Hot', type: 'video', following: true, bg: 'linear-gradient(155deg,#1e293b,#0f172a)' },
+      { name: 'Sushila Nepali', viewers: 3, badge: '', type: 'video', following: false, bg: 'linear-gradient(155deg,#475569,#9a3412)' },
+      { name: 'Kabita Thapa', viewers: 1, badge: '', type: 'audio', following: false, bg: 'linear-gradient(155deg,#831843,#1e1b4b)' },
+      { name: 'Suraj', viewers: 66, badge: 'Hot', type: 'video', following: true, bg: 'linear-gradient(155deg,#b91c1c,#1e293b)' },
+      { name: 'Narayan Sapkota', viewers: 9, badge: '', type: 'audio', following: false, bg: 'linear-gradient(155deg,#374151,#111827)' },
+      { name: 'Anisha Rai', viewers: 1, badge: '', type: 'audio', following: false, bg: 'linear-gradient(155deg,#0f766e,#1e293b)' },
+      { name: 'Priya Gurung', viewers: 46, badge: '', type: 'video', following: true, bg: 'linear-gradient(155deg,#6d28d9,#1f2937)' },
+      { name: 'Ramesh KC', viewers: 25, badge: '', type: 'video', following: false, bg: 'linear-gradient(155deg,#0284c7,#15803d)' }
+    ];
+
+    function makeLiveCard(s) {
+      return `
+        <div class="live-card ${s.badge ? 'hot-ring' : ''}" style="background:${s.bg}" onclick="showToast('🔴 Joined ${s.name} LIVE (${s.viewers} watching)')">
+          <div class="live-card-top">
+            <span class="live-tag-pink">🎙 LIVE</span>
+            <span class="live-viewers-pill">🔥 ${s.viewers}</span>
+          </div>
+          <div class="live-card-bottom">
+            <div class="live-streamer-name">${s.name}</div>
+            ${s.badge ? `<span class="live-hot-badge">🔥 ${s.badge}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLiveGrid() {
+      let filtered = liveStreamers;
+      if (activeLiveTab === 'following') filtered = liveStreamers.filter(s => s.following);
+      if (activeLiveTab === 'video') filtered = liveStreamers.filter(s => s.type === 'video');
+      if (activeLiveTab === 'audio') filtered = liveStreamers.filter(s => s.type === 'audio');
+
+      document.getElementById('liveGridRow1').innerHTML = filtered.slice(0, 3).map(makeLiveCard).join('');
+      document.getElementById('liveGridRow2').innerHTML = filtered.slice(3, 6).map(makeLiveCard).join('');
+      document.getElementById('liveGridRow3').innerHTML = filtered.slice(6, 9).map(makeLiveCard).join('');
+    }
+
+    function setLiveTab(btn, tab) {
+      activeLiveTab = tab;
+      document.querySelectorAll('#liveBottomNav .live-nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderLiveGrid();
+      showToast(`LIVE: ${tab.charAt(0).toUpperCase() + tab.slice(1)}`);
+    }
+
+    function openGoLiveModal() {
+      document.getElementById('goLiveModal').classList.add('open');
+    }
+
+    // Hourly Ranking countdown timer (starts at 05:52)
+    let hourlySecs = 5 * 60 + 52;
+    setInterval(() => {
+      if (hourlySecs > 0) hourlySecs--;
+      else hourlySecs = 59 * 60 + 59;
+      const m = String(Math.floor(hourlySecs / 60)).padStart(2, '0');
+      const s = String(hourlySecs % 60).padStart(2, '0');
+      const el = document.getElementById('hourlyTimer');
+      if (el) el.textContent = `${m}:${s}`;
+    }, 1000);
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+    }
+
+    // Initialize
+    filterSearchUsers();
+    renderChats();
+    renderTournaments();
+    renderLiveGrid();
+  </script>
+</body>
+</html>
